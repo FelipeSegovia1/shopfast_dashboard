@@ -1,0 +1,46 @@
+{
+  "load": [
+    {
+      "usuarios": 1,
+      "solicitudes": 3000,
+      "rps": 1248.6,
+      "p50": 0.8,
+      "p95": 1.0,
+      "p99": 1.6,
+      "error_pct": 0.0
+    },
+    {
+      "usuarios": 10,
+      "solicitudes": 3000,
+      "rps": 1547.4,
+      "p50": 6.1,
+      "p95": 11.4,
+      "p99": 14.2,
+      "error_pct": 0.0
+    },
+    {
+      "usuarios": 25,
+      "solicitudes": 3000,
+      "rps": 1719.6,
+      "p50": 7.2,
+      "p95": 17.1,
+      "p99": 24.4,
+      "error_pct": 0.0
+    },
+    {
+      "usuarios": 50,
+      "solicitudes": 3000,
+      "rps": 1089.0,
+      "p50": 9.9,
+      "p95": 24.8,
+      "p99": 1009.0,
+      "error_pct": 0.0
+    }
+  ],
+  "rate_limit": {
+    "200": 120,
+    "429": 30
+  },
+  "bad_key_status": 401,
+  "latencies_sample": []
+}

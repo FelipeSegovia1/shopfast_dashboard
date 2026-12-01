@@ -1,0 +1,46 @@
+epoch 01 train_rmse=0.9636
+epoch 02 train_rmse=0.9243
+epoch 03 train_rmse=0.9010
+epoch 04 train_rmse=0.8821
+epoch 05 train_rmse=0.8653
+epoch 06 train_rmse=0.8500
+epoch 07 train_rmse=0.8354
+epoch 08 train_rmse=0.8214
+epoch 09 train_rmse=0.8077
+epoch 10 train_rmse=0.7938
+epoch 11 train_rmse=0.7799
+epoch 12 train_rmse=0.7656
+epoch 13 train_rmse=0.7508
+epoch 14 train_rmse=0.7355
+epoch 15 train_rmse=0.7197
+epoch 16 train_rmse=0.7034
+epoch 17 train_rmse=0.6867
+epoch 18 train_rmse=0.6695
+epoch 19 train_rmse=0.6521
+epoch 20 train_rmse=0.6344
+{
+  "train_seconds": 3.3,
+  "n_train": 116834,
+  "n_test": 29161,
+  "rmse": 0.9356,
+  "mae": 0.7504,
+  "accuracy": 0.6464,
+  "precision": 0.6615,
+  "recall": 0.7664,
+  "f1": 0.7101,
+  "tp": 12630,
+  "tn": 6220,
+  "fp": 6462,
+  "fn": 3849,
+  "precision@10": 0.0032,
+  "recall@10": 0.0195,
+  "hitrate@10": 0.0305,
+  "users_evaluated": 2000,
+  "baseline_best_sellers": {
+    "precision@10": 0.00505,
+    "recall@10": 0.037766666666666664,
+    "hitrate@10": 0.0485,
+    "users_evaluated": 2000
+  },
+  "baseline_global_mean_rmse": 1.0041
+}

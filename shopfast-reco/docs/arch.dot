@@ -1,0 +1,32 @@
+digraph G {
+  rankdir=LR; splines=spline; nodesep=0.35; ranksep=0.55; bgcolor="white";
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=10, fillcolor="#1F6FB2", fontcolor="white", color="#14507F", penwidth=1.2, margin="0.15,0.08"];
+  edge [fontname="Helvetica", fontsize=8.5, color="#55657A", fontcolor="#33404F", arrowsize=0.7];
+  user [label="Cliente ShopFast\n(Tienda React)", fillcolor="#0B3D6B"];
+  admin [label="Analista / Admin TI", fillcolor="#0B3D6B"];
+  subgraph cluster_aws { label="AWS us-east-1 · VPC 10.0.0.0/16 (2 AZ)"; fontname="Helvetica-Bold"; fontsize=10; style="rounded,dashed"; color="#7C8DA6";
+    alb [label="ALB (TLS 1.2+)\n+ Nginx sidecar\nrate limit 100 req/min", fillcolor="#E8912D", color="#B86E1C"];
+    subgraph cluster_ecs { label="ECS Fargate (ARM64)"; style="rounded"; color="#9FB3CC"; fontsize=9;
+      api [label="rec-api (FastAPI)\nAPI REST · /docs (OpenAPI)\n+ Dashboard web (/)"];
+      cons [label="event-consumer\nPython worker"];
+    }
+    mq [label="RabbitMQ 3.13\n(contenedor Fargate)\nexchange: interactions", fillcolor="#E8912D", color="#B86E1C"];
+    subgraph cluster_sm { label="Amazon SageMaker"; style="rounded"; color="#9FB3CC"; fontsize=9;
+      ep [label="Endpoint real-time\nshopfast-reco-endpoint\nml.t2.medium · auto-scaling 1-2"];
+      tj [label="Training Job\nml.m5.large · SVD v2-hybrid"];
+    }
+    rds [label="RDS MySQL\ndb.t3.micro (TLS)", fillcolor="#3F8F5A", color="#2C6640"];
+    s3 [label="S3\ndataset + model.tar.gz", fillcolor="#3F8F5A", color="#2C6640"];
+    eb [label="EventBridge\ndom 02:00", fillcolor="#7A5AA6", color="#5A3F80"];
+    cw [label="CloudWatch\nLogs · Métricas · Alarmas", fillcolor="#7A5AA6", color="#5A3F80"];
+  }
+  user -> alb [label="HTTPS + x-api-key"];
+  admin -> alb [label="HTTPS"];
+  alb -> api;
+  api -> ep [label="InvokeEndpoint\n(timeout 2 s, 1 retry)"];
+  api -> mq [label="AMQP/TLS publish"];
+  mq -> cons [label="cola interactions.persist"];
+  cons -> rds [label="INSERT IGNORE"];
+  eb -> tj; s3 -> tj [label="canal train"]; tj -> s3 [label="artefacto"]; s3 -> ep [label="model_data"];
+  api -> cw [style=dashed]; ep -> cw [style=dashed]; cons -> cw [style=dashed];
+}

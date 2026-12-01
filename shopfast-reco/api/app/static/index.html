@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ShopFast · Dashboard del Sistema de Recomendación con IA</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛒</text></svg>">
+<style>
+:root{
+  --navy:#0B2E59; --navy2:#123A6B; --blue:#1F6FB2; --blue2:#4F95D1; --sky:#DCEBF8; --orange:#E8912D;
+  --green:#2E8B57; --red:#C0392B; --amber:#D68910; --gray:#8A99AD; --ink:#1B2533; --muted:#5C6B7E;
+  --bg:#F3F6FA; --card:#FFFFFF; --line:#E1E7EF; --radius:12px;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
+a{color:var(--blue)}
+/* ---- layout ---- */
+.app{display:flex;min-height:100vh}
+aside{width:236px;background:var(--navy);color:#fff;position:fixed;inset:0 auto 0 0;display:flex;flex-direction:column;z-index:5}
+.brand{padding:22px 20px 18px;border-bottom:1px solid rgba(255,255,255,.1)}
+.brand b{font-size:19px;letter-spacing:.3px}
+.brand small{display:block;color:#A9C1DD;margin-top:4px;font-size:11.5px;line-height:1.35}
+nav{padding:12px 10px;flex:1}
+nav button{all:unset;display:flex;gap:11px;align-items:center;width:100%;box-sizing:border-box;padding:11px 12px;border-radius:9px;cursor:pointer;color:#C9D8EA;font-size:14px;margin-bottom:3px}
+nav button:hover{background:rgba(255,255,255,.07);color:#fff}
+nav button.active{background:var(--blue);color:#fff;font-weight:600}
+nav .ico{width:20px;text-align:center;font-size:16px}
+.side-foot{padding:14px 18px;font-size:11.5px;color:#A9C1DD;border-top:1px solid rgba(255,255,255,.1);line-height:1.5}
+main{margin-left:236px;flex:1;min-width:0}
+header.top{position:sticky;top:0;z-index:4;background:rgba(243,246,250,.93);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);padding:12px 28px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header.top h1{font-size:19px;margin:0;flex:1;min-width:260px}
+header.top h1 small{display:block;font-size:12px;color:var(--muted);font-weight:400;margin-top:2px}
+.pill{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;background:#fff;border:1px solid var(--line);font-size:12.5px;white-space:nowrap}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--gray)}
+.dot.ok{background:var(--green);box-shadow:0 0 0 3px rgba(46,139,87,.18)}
+.dot.warn{background:var(--amber)} .dot.bad{background:var(--red)}
+.keybox{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted)}
+.keybox input{width:150px}
+.content{padding:22px 28px 60px}
+section.page{display:none} section.page.active{display:block}
+.page-intro{color:var(--muted);margin:-4px 0 18px;max-width:900px;line-height:1.5}
+h2.sec{font-size:22px;margin:4px 0 10px}
+h3{font-size:15px;margin:0 0 12px;display:flex;align-items:center;gap:8px}
+h3 .tag{font-size:11px;font-weight:600;background:var(--sky);color:var(--navy2);padding:2px 8px;border-radius:999px}
+/* ---- cards ---- */
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))} .g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))} .g5{grid-template-columns:repeat(5,minmax(0,1fr))}
+.g6{grid-template-columns:repeat(6,minmax(0,1fr))}
+.span2{grid-column:span 2}
+@media (max-width:1200px){.g5,.g6{grid-template-columns:repeat(3,minmax(0,1fr))}.g4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:900px){aside{display:none}main{margin-left:0}.g2,.g3{grid-template-columns:1fr}.span2{grid-column:auto}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:0 1px 2px rgba(16,40,80,.04)}
+.mb{margin-bottom:16px}
+.kpi{padding:15px 16px;position:relative;overflow:hidden}
+.kpi .lbl{font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.4px}
+.kpi .val{font-size:26px;font-weight:700;margin-top:6px;color:var(--navy)}
+.kpi .sub{font-size:12px;color:var(--muted);margin-top:3px}
+.kpi::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--blue)}
+.kpi.o::before{background:var(--orange)} .kpi.g::before{background:var(--green)} .kpi.n::before{background:var(--navy)}
+.chart{width:100%;min-height:60px}
+.chart svg{display:block;overflow:visible}
+.note{font-size:12.5px;color:var(--muted);line-height:1.5;margin-top:10px}
+.callout{background:#EEF5FC;border:1px solid #CFE0F2;border-left:4px solid var(--blue);border-radius:8px;padding:11px 14px;font-size:13px;line-height:1.5;color:#22364F}
+/* ---- forms ---- */
+input,select{font:inherit;padding:8px 10px;border:1px solid #C9D3E0;border-radius:8px;background:#fff;color:var(--ink)}
+input:focus,select:focus{outline:2px solid var(--blue2);outline-offset:0}
+label.f{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:600;color:var(--muted)}
+.row{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap}
+.btn{font:inherit;border:0;border-radius:8px;padding:9px 16px;cursor:pointer;font-weight:600;background:var(--blue);color:#fff}
+.btn:hover{filter:brightness(1.07)} .btn:disabled{opacity:.55;cursor:wait}
+.btn.sec{background:#fff;color:var(--blue);border:1px solid #B9CDE4}
+.btn.org{background:var(--orange)} .btn.sm{padding:5px 10px;font-size:12px}
+.switch{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--ink);font-weight:500;cursor:pointer}
+/* ---- tables ---- */
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{background:var(--navy);color:#fff;text-align:left;font-weight:600;padding:8px 10px;font-size:12.5px}
+th:first-child{border-top-left-radius:8px} th:last-child{border-top-right-radius:8px}
+td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:nth-child(even) td{background:#F8FAFD}
+.tbl-wrap{max-height:340px;overflow:auto;border-radius:8px}
+.badge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:600}
+.b-ok{background:#E3F4EA;color:#1E6B42} .b-bad{background:#FBE5E2;color:#9C2A1E} .b-warn{background:#FDF1DE;color:#8A5A0B} .b-info{background:var(--sky);color:var(--navy2)} .b-gray{background:#EDF0F4;color:#4A586B}
+.mono{font-family:Consolas,"SF Mono",Menlo,monospace;font-size:12px}
+pre.json{background:#0F1E33;color:#D7E5F7;border-radius:8px;padding:12px;font-size:11.5px;max-height:300px;overflow:auto;margin:0;white-space:pre-wrap;word-break:break-word}
+/* ---- pipeline ---- */
+.pipe{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:4px 0 6px}
+.step{border:2px solid var(--line);border-radius:11px;padding:12px;background:#FBFCFE;position:relative;transition:all .3s}
+.step .n{font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.5px}
+.step .t{font-weight:700;margin:3px 0 4px;color:var(--navy)}
+.step .d{font-size:12px;color:var(--muted);line-height:1.4;min-height:34px}
+.step .ms{font-size:12px;font-weight:700;color:var(--blue);margin-top:6px}
+.step.on{border-color:var(--blue);background:#EEF5FC;box-shadow:0 0 0 3px rgba(31,111,178,.12)}
+.step.done{border-color:var(--green);background:#F0F8F3}
+.step:not(:last-child)::after{content:"➜";position:absolute;right:-17px;top:50%;transform:translateY(-50%);color:var(--gray);font-size:16px;z-index:2}
+/* ---- recs ---- */
+.rec{display:grid;grid-template-columns:34px 2.4fr .8fr 1.6fr auto;gap:12px;align-items:center;padding:10px 4px;border-bottom:1px solid var(--line)}
+.rec .pos{width:28px;height:28px;border-radius:50%;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px}
+.rec .nm{font-weight:600} .rec .ct{font-size:12px;color:var(--muted)}
+.chips{display:flex;gap:5px;flex-wrap:wrap;margin-top:4px}
+.chip{font-size:11px;background:#EEF3F9;border:1px solid #D9E3EF;border-radius:999px;padding:1px 8px;color:#2D4460}
+.sbar{display:flex;height:14px;border-radius:4px;overflow:hidden;background:#EEF1F5}
+.sbar div{height:100%}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:8px}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend i{width:11px;height:11px;border-radius:3px;display:inline-block}
+/* ---- misc ---- */
+.cm{display:grid;grid-template-columns:110px 1fr 1fr;gap:6px;font-size:12.5px}
+.cm div{padding:12px;border-radius:8px;text-align:center}
+.cm .h{background:none;color:var(--muted);font-weight:600;padding:6px}
+.cm .c{font-size:20px;font-weight:700}
+.cm .c small{display:block;font-size:11px;font-weight:600;opacity:.85}
+.progress{height:8px;background:#E6ECF3;border-radius:99px;overflow:hidden;margin-top:10px}
+.progress div{height:100%;background:var(--blue);width:0;transition:width .15s}
+.toast{position:fixed;right:22px;bottom:22px;background:var(--navy);color:#fff;padding:12px 16px;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.2);font-size:13px;opacity:0;transform:translateY(10px);transition:all .25s;z-index:50;max-width:380px}
+.toast.show{opacity:1;transform:none}
+.svc{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+.svc:last-child{border-bottom:0}
+.svc .nm{font-weight:600;flex:1} .svc .dt{font-size:12px;color:var(--muted)}
+.secres{font-size:13px;margin-top:8px;min-height:20px}
+.empty{color:var(--muted);font-size:13px;padding:14px;text-align:center}
+.arch img{width:100%;border-radius:8px;border:1px solid var(--line)}
+.flex{display:flex;gap:10px;align-items:center}
+.right{margin-left:auto}
+</style>
+</head>
+<body>
+<div class="app">
+<aside>
+  <div class="brand"><b>🛒 ShopFast IA</b><small>Sistema de Recomendación<br>EP3 · Equipo 10 · ITY1102</small></div>
+  <nav id="nav">
+    <button data-p="resumen" class="active"><span class="ico">📊</span>Resumen</button>
+    <button data-p="recs"><span class="ico">🎯</span>Recomendaciones en vivo</button>
+    <button data-p="modelo"><span class="ico">🧠</span>Modelo de IA</button>
+    <button data-p="rend"><span class="ico">⚡</span>Rendimiento y carga</button>
+    <button data-p="integ"><span class="ico">🔗</span>Integración y seguridad</button>
+    <button data-p="tests"><span class="ico">✅</span>Pruebas y calidad</button>
+  </nav>
+  <div class="side-foot">Ignacio Menares · Gabriel Sánchez · Felipe Segovia<br>Duoc UC · 2026<br><a href="/docs" target="_blank" style="color:#9CC6F0">Abrir Swagger (API) ↗</a></div>
+</aside>
+
+<main>
+<header class="top">
+  <h1 id="ptitle">Resumen del sistema<small id="psub">Indicadores del negocio y estado de los servicios</small></h1>
+  <span class="pill"><span class="dot" id="apiDot"></span><span id="apiTxt">Conectando…</span></span>
+  <span class="pill" id="modelPill">Modelo: –</span>
+  <div class="keybox">API Key <input id="apiKey" class="mono" value="dev-key-shopfast"></div>
+</header>
+
+<div class="content">
+
+<!-- =============================== RESUMEN =============================== -->
+<section class="page active" id="p-resumen">
+  <div class="grid g4 mb" id="kpisNeg"></div>
+  <div class="grid g4 mb" id="kpisLive"></div>
+  <div class="grid g2 mb">
+    <div class="card"><h3>Interacciones por categoría</h3><div class="chart" id="chCat"></div></div>
+    <div class="card"><h3>Top 10 productos mejor valorados <span class="tag">4–5 ★</span></h3><div class="chart" id="chTop"></div></div>
+  </div>
+  <div class="grid g3 mb">
+    <div class="card span2"><h3>Interacciones por mes</h3><div class="chart" id="chMes"></div></div>
+    <div class="card"><h3>Distribución de calificaciones</h3><div class="chart" id="chRat"></div></div>
+  </div>
+  <div class="grid g3">
+    <div class="card"><h3>Usuarios según nº de interacciones</h3><div class="chart" id="chAct"></div>
+      <div class="note">La mayoría de los usuarios tiene pocas interacciones: por eso el modelo combina personalización con popularidad.</div></div>
+    <div class="card"><h3>Calificación promedio por categoría</h3><div class="chart" id="chCatRat"></div></div>
+    <div class="card"><h3>Estado de los servicios</h3><div id="svcList"></div></div>
+  </div>
+</section>
+
+<!-- =============================== RECOMENDACIONES =============================== -->
+<section class="page" id="p-recs">
+  <div class="card mb">
+    <h3>1 · Entrada: elige un cliente</h3>
+    <div class="row">
+      <label class="f">Cliente (30 más activos)<select id="selUser" style="min-width:300px"></select></label>
+      <label class="f">o escribe un ID<input id="inUser" type="number" min="0" placeholder="ej: 1234" style="width:120px"></label>
+      <label class="f">Cantidad<select id="selN"><option>5</option><option selected>10</option><option>15</option><option>20</option></select></label>
+      <label class="switch"><input type="checkbox" id="chkExplain" checked> Incluir explicación</label>
+      <button class="btn" id="btnRec">▶ Generar recomendaciones</button>
+      <button class="btn sec" id="btnCold" title="Usuario que no existe: el sistema usa el respaldo">Probar cliente nuevo</button>
+    </div>
+  </div>
+
+  <div class="card mb">
+    <h3>2 · Flujo completo <span class="tag">entrada → procesamiento → modelo → resultados</span></h3>
+    <div class="pipe" id="pipe">
+      <div class="step" id="st1"><div class="n">PASO 1</div><div class="t">Entrada</div><div class="d" id="st1d">Solicitud HTTPS desde la tienda</div><div class="ms" id="st1m"></div></div>
+      <div class="step" id="st2"><div class="n">PASO 2</div><div class="t">Procesamiento (API)</div><div class="d" id="st2d">Valida API Key, parámetros y rate limit</div><div class="ms" id="st2m"></div></div>
+      <div class="step" id="st3"><div class="n">PASO 3</div><div class="t">Modelo de IA</div><div class="d" id="st3d">SVD híbrido calcula afinidad con 5.000 productos</div><div class="ms" id="st3m"></div></div>
+      <div class="step" id="st4"><div class="n">PASO 4</div><div class="t">Resultados</div><div class="d" id="st4d">Top-N explicado para la vitrina</div><div class="ms" id="st4m"></div></div>
+    </div>
+  </div>
+
+  <div class="grid g4 mb" id="kpisRec"></div>
+
+  <div class="grid g3 mb">
+    <div class="card span2">
+      <h3>3 · Resultados: productos recomendados</h3>
+      <div id="recList"><div class="empty">Presiona «Generar recomendaciones».</div></div>
+      <div class="legend"><span><i style="background:var(--gray)"></i>Aporte por popularidad</span><span><i style="background:var(--blue)"></i>Aporte personal (gustos del cliente)</span></div>
+    </div>
+    <div class="card">
+      <h3>Historial del cliente</h3>
+      <div class="tbl-wrap" id="histTbl" style="max-height:680px"><div class="empty">–</div></div>
+    </div>
+  </div>
+  <div class="grid g2 mb">
+    <div class="card"><h3>Afinidad estimada (1 a 5)</h3><div class="chart" id="chRecScore"></div></div>
+    <div class="card"><h3>Categorías: historial vs. recomendado</h3><div class="chart" id="chRecCat"></div></div>
+  </div>
+  <div class="grid g2">
+    <div class="card"><h3>Solicitud enviada</h3><pre class="json" id="reqBox">–</pre></div>
+    <div class="card"><h3>Respuesta JSON de la API</h3><pre class="json" id="resBox">–</pre></div>
+  </div>
+  <div class="callout" style="margin-top:16px"><b>¿Cómo apoya la toma de decisiones?</b> Cada recomendación se descompone en un aporte por <b>popularidad</b> (qué tan bien evaluado es el producto en general) y un aporte <b>personal</b> (cuánto calza con los gustos del cliente), e indica qué productos de su historial la originan. Así, marketing puede segmentar campañas por afinidad, y merchandising decidir qué destacar en la vitrina. Si el modelo falla o el cliente es nuevo, la API responde con los <b>más vendidos</b> y lo indica en el campo <span class="mono">strategy</span>.</div>
+</section>
+
+<!-- =============================== MODELO =============================== -->
+<section class="page" id="p-modelo">
+  <div class="grid g4 mb" id="kpisMod1"></div>
+  <div class="grid g4 mb" id="kpisMod2"></div>
+  <div class="grid g2 mb">
+    <div class="card"><h3>Curva de entrenamiento (RMSE por época)</h3><div class="chart" id="chTrain"></div>
+      <div class="note" id="trainNote"></div></div>
+    <div class="card"><h3>Matriz de confusión <span class="tag">¿le gustará el producto?</span></h3><div id="cmBox"></div>
+      <div class="note">Positivo = calificación real ≥ 4. El modelo predice «le gusta» cuando su puntaje estimado es ≥ 3,5.</div></div>
+  </div>
+  <div class="grid g2 mb">
+    <div class="card"><h3>Métricas de clasificación por versión</h3><div class="chart" id="chCls"></div></div>
+    <div class="card"><h3>Acierto en el Top-10 vs. línea base (más vendidos)</h3><div class="chart" id="chHit"></div>
+      <div class="note">HitRate@10 = % de clientes para los que al menos 1 de los 10 productos recomendados era uno que realmente valoró bien.</div></div>
+  </div>
+  <div class="grid g2">
+    <div class="card"><h3>Hiperparámetros</h3><div id="hpTbl"></div></div>
+    <div class="card"><h3>Ficha del modelo</h3><div id="modelCard"></div></div>
+  </div>
+</section>
+
+<!-- =============================== RENDIMIENTO =============================== -->
+<section class="page" id="p-rend">
+  <div class="flex mb"><h3 style="margin:0">Métricas en vivo de la API</h3><span class="badge b-info" id="liveTs">actualiza cada 3 s</span></div>
+  <div class="grid g6 mb" id="kpisLive2"></div>
+  <div class="grid g3 mb">
+    <div class="card span2"><h3>Solicitudes y errores por segundo · últimos 5 minutos</h3><div class="chart" id="chLive"></div></div>
+    <div class="card"><h3>Códigos de respuesta HTTP</h3><div class="chart" id="chStatus"></div></div>
+  </div>
+
+  <div class="card mb">
+    <h3>Simulador de carga <span class="tag">demo en vivo</span></h3>
+    <div class="row">
+      <label class="f">Solicitudes<select id="simN"><option>100</option><option selected>300</option><option>1000</option><option>3000</option></select></label>
+      <label class="f">Usuarios concurrentes<select id="simC"><option>1</option><option>5</option><option selected>10</option><option>25</option><option>50</option></select></label>
+      <button class="btn org" id="btnSim">⚡ Ejecutar prueba de carga</button>
+      <span class="note" style="margin:0">Usa la clave <span class="mono">loadtest-key</span> (sin rate limit). Equivale a Locust en modo headless.</span>
+    </div>
+    <div class="progress"><div id="simBar"></div></div>
+    <div class="grid g6" id="simKpis" style="margin-top:14px"></div>
+    <div class="grid g2" style="margin-top:10px">
+      <div><h3 style="font-size:13.5px">Distribución de latencias</h3><div class="chart" id="chSimHist"></div></div>
+      <div><h3 style="font-size:13.5px">Latencia por solicitud (orden de llegada)</h3><div class="chart" id="chSimSeq"></div></div>
+    </div>
+  </div>
+
+  <div class="grid g3 mb">
+    <div class="card"><h3>Latencia vs. concurrencia <span class="tag">prueba registrada</span></h3><div class="chart" id="chLoadLat"></div></div>
+    <div class="card"><h3>Solicitudes por segundo según usuarios concurrentes</h3><div class="chart" id="chLoadRps"></div></div>
+    <div class="card"><h3>Optimización aplicada (p99, 50 usuarios)</h3><div class="chart" id="chOpt"></div>
+      <div class="note">Aumentar la cola de conexiones TCP (backlog 5 → 128) eliminó los reintentos de 1 s.</div></div>
+  </div>
+  <div class="card"><h3>Tabla de la prueba de carga registrada</h3><div id="loadTbl"></div></div>
+</section>
+
+<!-- =============================== INTEGRACIÓN =============================== -->
+<section class="page" id="p-integ">
+  <div class="card mb arch"><h3>Arquitectura desplegada en AWS</h3><img src="/static/arquitectura.png" alt="Diagrama de arquitectura"></div>
+  <div class="grid g2 mb">
+    <div class="card"><h3>Servicios del sistema</h3><div id="svcList2"></div></div>
+    <div class="card"><h3>Endpoints de la API REST</h3><div id="epTbl"></div><div class="note">Documentación interactiva completa en <a href="/docs" target="_blank">/docs (Swagger UI)</a> · contrato en <a href="/openapi.json" target="_blank">/openapi.json</a>.</div></div>
+  </div>
+
+  <div class="card mb">
+    <h3>Comunicación asíncrona: registrar una interacción <span class="tag">API → RabbitMQ → consumer → MySQL</span></h3>
+    <div class="row">
+      <label class="f">ID producto<input id="evProd" type="number" value="15" style="width:110px"></label>
+      <label class="f">Tipo<select id="evType"><option value="click">Clic</option><option value="view">Vista</option><option value="purchase">Compra</option></select></label>
+      <button class="btn" id="btnEv">Enviar evento</button>
+      <button class="btn sec" id="btnEv10">Simular 20 eventos</button>
+      <span class="right badge b-info" id="brokerTag">broker: –</span>
+    </div>
+    <div class="grid g3" style="margin-top:14px">
+      <div><h3 style="font-size:13.5px">Eventos por tipo</h3><div class="chart" id="chEv"></div></div>
+      <div class="span2"><h3 style="font-size:13.5px">Últimos eventos publicados</h3><div class="tbl-wrap" id="evTbl" style="max-height:230px"></div></div>
+    </div>
+  </div>
+
+  <div class="card mb">
+    <h3>Pruebas de seguridad e interoperabilidad <span class="tag">en vivo</span></h3>
+    <div class="grid g4">
+      <div class="card" style="padding:14px"><b>Sin API Key</b><div class="note" style="margin-top:4px">Debe rechazar con 401.</div><button class="btn sm" data-sec="nokey" style="margin-top:8px">Probar</button><div class="secres" id="sec-nokey"></div></div>
+      <div class="card" style="padding:14px"><b>Parámetro inválido</b><div class="note" style="margin-top:4px">n = 500 → 422.</div><button class="btn sm" data-sec="bad" style="margin-top:8px">Probar</button><div class="secres" id="sec-bad"></div></div>
+      <div class="card" style="padding:14px"><b>Rate limit</b><div class="note" style="margin-top:4px">150 solicitudes con una clave: máx. 100/min + 20.</div><button class="btn sm" data-sec="rl" style="margin-top:8px">Probar</button><div class="secres" id="sec-rl"></div></div>
+      <div class="card" style="padding:14px"><b>Respaldo (fallback)</b><div class="note" style="margin-top:4px">Cliente inexistente → más vendidos.</div><button class="btn sm" data-sec="fb" style="margin-top:8px">Probar</button><div class="secres" id="sec-fb"></div></div>
+    </div>
+    <div class="chart" id="chRl" style="margin-top:8px"></div>
+    <div class="callout" style="margin-top:12px"><b>Controles:</b> autenticación por API Key (cabecera <span class="mono">x-api-key</span>) · TLS 1.2+ en el balanceador (ACM) y TLS hacia RDS y RabbitMQ · rate limiting en Nginx y en la API · validación con Pydantic · identificadores de usuario anonimizados (SHA-256) · endpoint de SageMaker privado (sólo IAM).</div>
+  </div>
+
+  <div class="grid g2">
+    <div class="card"><h3>Costo mensual estimado en AWS <span class="tag">AIaaS</span></h3><div class="chart" id="chCost"></div></div>
+    <div class="card"><h3>Uso del presupuesto</h3><div class="chart" id="chBudget"></div><div class="note" id="costNote"></div></div>
+  </div>
+</section>
+
+<!-- =============================== PRUEBAS =============================== -->
+<section class="page" id="p-tests">
+  <div class="grid g4 mb" id="kpisTest"></div>
+  <div class="grid g3">
+    <div class="card span2"><h3>Casos de prueba automatizados (pytest)</h3><div id="testTbl"></div></div>
+    <div class="card"><h3>Resultado</h3><div class="chart" id="chTest"></div>
+      <div class="note">Para actualizar esta página, ejecuta en la carpeta del proyecto:<br><span class="mono">py -m pytest --junitxml=results/junit.xml</span></div>
+      <h3 style="margin-top:18px">Cobertura por tipo</h3><div class="chart" id="chTestType"></div></div>
+  </div>
+</section>
+
+</div></main></div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ============================== utilidades ============================== */
+const $ = (s) => document.querySelector(s);
+const C = {navy:"#0B2E59", blue:"#1F6FB2", blue2:"#4F95D1", orange:"#E8912D", green:"#2E8B57", red:"#C0392B", amber:"#D68910", gray:"#8A99AD", sky:"#9CC6F0", ink:"#1B2533", muted:"#5C6B7E", line:"#E1E7EF"};
+const nf = (v, d = 0) => (v == null || isNaN(v)) ? "–" : Number(v).toLocaleString("es-CL", {minimumFractionDigits: d, maximumFractionDigits: d});
+const pct = (v, d = 1) => nf(v * 100, d) + "%";
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+function getKey(){ return $("#apiKey").value.trim(); }
+try { const k = localStorage.getItem("shopfast_key"); if (k) $("#apiKey").value = k; } catch (e) {}
+$("#apiKey").addEventListener("change", () => { try { localStorage.setItem("shopfast_key", getKey()); } catch (e) {} loadAll(); });
+
+async function api(path, opts = {}) {
+  const headers = Object.assign({"x-api-key": opts.key ?? getKey()}, opts.body ? {"Content-Type": "application/json"} : {});
+  if (opts.key === null) delete headers["x-api-key"];
+  const t0 = performance.now();
+  const r = await fetch(path, {method: opts.method || "GET", headers, body: opts.body ? JSON.stringify(opts.body) : undefined});
+  const ms = performance.now() - t0;
+  let data = null; try { data = await r.json(); } catch (e) {}
+  return {ok: r.ok, status: r.status, data, ms};
+}
+function toast(msg){ const t = $("#toast"); t.innerHTML = msg; t.classList.add("show"); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), 3200); }
+function kpi(label, value, sub = "", cls = "") { return `<div class="card kpi ${cls}"><div class="lbl">${label}</div><div class="val">${value}</div><div class="sub">${sub}</div></div>`; }
+function table(headers, rows) {
+  return `<table><thead><tr>${headers.map((h) => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+}
+
+/* ============================== gráficos SVG ============================== */
+const SVGNS = "http://www.w3.org/2000/svg";
+function svgEl(w, h) { return `<svg xmlns="${SVGNS}" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" font-family="Segoe UI,Roboto,Arial,sans-serif" font-size="11">`; }
+function niceMax(v) { if (v <= 0) return 1; const e = Math.pow(10, Math.floor(Math.log10(v))); const f = v / e; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * e; }
+function ticks(max, n = null) { n = n ?? (((max / 4) % 1 === 0 || max < 4) ? 4 : 5); const out = []; for (let i = 0; i <= n; i++) out.push(max * i / n); return out; }
+function trunc(s, n) { s = String(s); return s.length > n ? s.slice(0, n - 1) + "…" : s; }
+const charts = {};
+function draw(id, fn) { charts[id] = fn; const el = document.getElementById(id); if (el) el.innerHTML = fn(Math.max(el.clientWidth, 260)); }
+window.addEventListener("resize", () => { clearTimeout(draw._t); draw._t = setTimeout(() => { for (const id in charts) { const el = document.getElementById(id); if (el && el.offsetParent) el.innerHTML = charts[id](Math.max(el.clientWidth, 260)); } }, 150); });
+
+function barV(data, {h = 240, color = C.blue, fmt = (v) => nf(v), colors = null, yLabel = ""} = {}) {
+  return (w) => {
+    const m = {l: 46, r: 10, t: 18, b: 34}, iw = w - m.l - m.r, ih = h - m.t - m.b;
+    const max = niceMax(Math.max(...data.map((d) => d.value), 0)); const bw = iw / data.length;
+    let s = svgEl(w, h);
+    ticks(max).forEach((t) => { const y = m.t + ih - ih * t / max; s += `<line x1="${m.l}" x2="${w - m.r}" y1="${y}" y2="${y}" stroke="${C.line}"/><text x="${m.l - 6}" y="${y + 4}" text-anchor="end" fill="${C.muted}">${fmt(t)}</text>`; });
+    data.forEach((d, i) => {
+      const bh = ih * d.value / max, x = m.l + i * bw + bw * 0.18, y = m.t + ih - bh, ww = bw * 0.64;
+      s += `<rect x="${x}" y="${y}" width="${ww}" height="${Math.max(bh, 0)}" rx="3" fill="${colors ? colors[i % colors.length] : color}"><title>${esc(d.label)}: ${fmt(d.value)}</title></rect>`;
+      s += `<text x="${x + ww / 2}" y="${y - 5}" text-anchor="middle" fill="${C.ink}" font-weight="600">${fmt(d.value)}</text>`;
+      s += `<text x="${x + ww / 2}" y="${h - m.b + 15}" text-anchor="middle" fill="${C.muted}">${esc(trunc(d.label, Math.max(4, Math.floor(bw / 6.5))))}</text>`;
+    });
+    if (yLabel) s += `<text x="12" y="${m.t + ih / 2}" transform="rotate(-90 12 ${m.t + ih / 2})" text-anchor="middle" fill="${C.muted}">${yLabel}</text>`;
+    return s + "</svg>";
+  };
+}
+function barH(data, {color = C.blue, fmt = (v) => nf(v), labelW = 150, rowH = 26, colors = null, max = null} = {}) {
+  return (w) => {
+    const h = data.length * rowH + 10, iw = w - labelW - 60;
+    const mx = max ?? Math.max(...data.map((d) => d.value), 1);
+    let s = svgEl(w, h);
+    data.forEach((d, i) => {
+      const y = 5 + i * rowH, bw = iw * d.value / mx;
+      s += `<text x="${labelW - 8}" y="${y + rowH / 2 + 4}" text-anchor="end" fill="${C.ink}">${esc(trunc(d.label, Math.floor(labelW / 6.3)))}</text>`;
+      s += `<rect x="${labelW}" y="${y + 4}" width="${iw}" height="${rowH - 8}" rx="3" fill="#EEF2F7"/>`;
+      s += `<rect x="${labelW}" y="${y + 4}" width="${Math.max(bw, 1)}" height="${rowH - 8}" rx="3" fill="${colors ? colors[i % colors.length] : color}"><title>${esc(d.label)}: ${fmt(d.value)}</title></rect>`;
+      s += `<text x="${labelW + Math.max(bw, 1) + 6}" y="${y + rowH / 2 + 4}" fill="${C.ink}" font-weight="600">${fmt(d.value)}</text>`;
+    });
+    return s + "</svg>";
+  };
+}
+function lineChart(series, {h = 240, xLabels = null, fmt = (v) => nf(v), xTitle = "", yTitle = "", yMin = 0, area = false, xIsNum = false} = {}) {
+  return (w) => {
+    const m = {l: yTitle ? 64 : 50, r: 14, t: 14, b: series.length > 1 ? 52 : 36}, iw = w - m.l - m.r, ih = h - m.t - m.b;
+    const all = series.flatMap((s) => s.points.map((p) => p.y));
+    const min = yMin === "auto" ? Math.min(...all) * 0.95 : yMin; const max = niceMax(Math.max(...all, min + 1e-9));
+    const xs = series.flatMap((s) => s.points.map((p) => p.x)); const xmin = Math.min(...xs), xmax = Math.max(...xs);
+    const X = (x) => m.l + (xmax === xmin ? iw / 2 : iw * (x - xmin) / (xmax - xmin));
+    const Y = (y) => m.t + ih - ih * (y - min) / (max - min);
+    let s = svgEl(w, h);
+    ticks(max - min).forEach((t) => { const v = min + t, y = Y(v); s += `<line x1="${m.l}" x2="${w - m.r}" y1="${y}" y2="${y}" stroke="${C.line}"/><text x="${m.l - 6}" y="${y + 4}" text-anchor="end" fill="${C.muted}">${fmt(v)}</text>`; });
+    const lbls = xLabels || [...new Set(xs)].sort((a, b) => a - b).map((x) => ({x, label: String(x)}));
+    const every = Math.ceil(lbls.length / Math.max(2, Math.floor(iw / 62)));
+    lbls.forEach((l, i) => { if (i % every === 0 || i === lbls.length - 1) s += `<text x="${X(l.x)}" y="${m.t + ih + 16}" text-anchor="middle" fill="${C.muted}">${esc(l.label)}</text>`; });
+    if (xTitle) s += `<text x="${m.l + iw / 2}" y="${m.t + ih + 31}" text-anchor="middle" fill="${C.muted}">${xTitle}</text>`;
+    if (yTitle) s += `<text x="12" y="${m.t + ih / 2}" transform="rotate(-90 12 ${m.t + ih / 2})" text-anchor="middle" fill="${C.muted}">${yTitle}</text>`;
+    series.forEach((se) => {
+      const pts = se.points.map((p) => `${X(p.x)},${Y(p.y)}`).join(" ");
+      if (area && se.points.length) s += `<polygon points="${X(se.points[0].x)},${Y(min)} ${pts} ${X(se.points[se.points.length - 1].x)},${Y(min)}" fill="${se.color}" opacity=".12"/>`;
+      s += `<polyline points="${pts}" fill="none" stroke="${se.color}" stroke-width="2.4" ${se.dash ? 'stroke-dasharray="6 4"' : ""} stroke-linejoin="round"/>`;
+      if (se.points.length <= 40) se.points.forEach((p) => { s += `<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="3.4" fill="#fff" stroke="${se.color}" stroke-width="2"><title>${se.name}: ${fmt(p.y)}</title></circle>`; });
+    });
+    if (series.length > 1) { let lx = m.l; series.forEach((se) => { s += `<rect x="${lx}" y="${h - 14}" width="12" height="4" fill="${se.color}"/><text x="${lx + 16}" y="${h - 9}" fill="${C.ink}">${esc(se.name)}</text>`; lx += 30 + se.name.length * 6.4; }); }
+    return s + "</svg>";
+  };
+}
+function donut(data, {h = 220, center = "", sub = "", fmt = (v) => nf(v)} = {}) {
+  return (w) => {
+    const total = data.reduce((a, d) => a + d.value, 0) || 1, r = Math.min(h / 2 - 12, 82), cx = Math.min(w * 0.33, r + 22), cy = h / 2;
+    let s = svgEl(w, h), a0 = -Math.PI / 2;
+    data.forEach((d) => {
+      const a1 = a0 + 2 * Math.PI * d.value / total, large = a1 - a0 > Math.PI ? 1 : 0;
+      if (d.value >= total) s += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${d.color}"/>`;
+      else if (d.value > 0) s += `<path d="M${cx},${cy} L${cx + r * Math.cos(a0)},${cy + r * Math.sin(a0)} A${r},${r} 0 ${large} 1 ${cx + r * Math.cos(a1)},${cy + r * Math.sin(a1)} Z" fill="${d.color}"><title>${esc(d.label)}: ${fmt(d.value)}</title></path>`;
+      a0 = a1;
+    });
+    s += `<circle cx="${cx}" cy="${cy}" r="${r * 0.6}" fill="#fff"/><text x="${cx}" y="${cy + 2}" text-anchor="middle" font-size="20" font-weight="700" fill="${C.navy}">${center}</text><text x="${cx}" y="${cy + 18}" text-anchor="middle" fill="${C.muted}">${sub}</text>`;
+    data.forEach((d, i) => { const y = cy - data.length * 11 + i * 22 + 8, x = cx + r + 26; s += `<rect x="${x}" y="${y - 9}" width="11" height="11" rx="2" fill="${d.color}"/><text x="${x + 17}" y="${y}" fill="${C.ink}">${esc(d.label)}: <tspan font-weight="700">${fmt(d.value)}</tspan> <tspan fill="${C.muted}">(${nf(100 * d.value / total, 0)}%)</tspan></text>`; });
+    return s + "</svg>";
+  };
+}
+function groupedBar(cats, series, {h = 250, fmt = (v) => nf(v, 2), max = null} = {}) {
+  return (w) => {
+    const m = {l: 44, r: 10, t: 18, b: 52}, iw = w - m.l - m.r, ih = h - m.t - m.b;
+    const mx = max ?? niceMax(Math.max(...series.flatMap((s) => s.values)));
+    const gw = iw / cats.length, bw = gw * 0.78 / series.length;
+    let s = svgEl(w, h);
+    ticks(mx).forEach((t) => { const y = m.t + ih - ih * t / mx; s += `<line x1="${m.l}" x2="${w - m.r}" y1="${y}" y2="${y}" stroke="${C.line}"/><text x="${m.l - 6}" y="${y + 4}" text-anchor="end" fill="${C.muted}">${fmt(t)}</text>`; });
+    cats.forEach((c, i) => {
+      series.forEach((se, j) => {
+        const v = se.values[i], bh = ih * v / mx, x = m.l + i * gw + gw * 0.11 + j * bw, y = m.t + ih - bh;
+        s += `<rect x="${x}" y="${y}" width="${bw - 3}" height="${Math.max(bh, 0)}" rx="2" fill="${se.color}"><title>${esc(se.name)} · ${esc(c)}: ${fmt(v)}</title></rect>`;
+        if (bw > 22) s += `<text x="${x + (bw - 3) / 2}" y="${y - 4}" text-anchor="middle" font-size="10" fill="${C.ink}">${fmt(v)}</text>`;
+      });
+      s += `<text x="${m.l + i * gw + gw / 2}" y="${m.t + ih + 15}" text-anchor="middle" fill="${C.muted}">${esc(trunc(c, Math.floor(gw / 6.3)))}</text>`;
+    });
+    let lx = m.l; series.forEach((se) => { s += `<rect x="${lx}" y="${h - 15}" width="11" height="11" rx="2" fill="${se.color}"/><text x="${lx + 16}" y="${h - 6}" fill="${C.ink}">${esc(se.name)}</text>`; lx += 34 + se.name.length * 6.4; });
+    return s + "</svg>";
+  };
+}
+function histogram(values, {h = 220, bins = 20, color = C.blue} = {}) {
+  if (!values.length) return () => `<div class="empty">Sin datos</div>`;
+  const sorted = [...values].sort((a, b) => a - b); const hi = sorted[Math.floor(sorted.length * 0.99)] || sorted[sorted.length - 1];
+  const lo = sorted[0], step = Math.max((hi - lo) / bins, 0.01); const counts = new Array(bins).fill(0);
+  values.forEach((v) => { counts[Math.min(bins - 1, Math.max(0, Math.floor((v - lo) / step)))]++; });
+  return barV(counts.map((c, i) => ({label: nf(lo + i * step, 0), value: c})), {h, color, fmt: (v) => nf(v)});
+}
+
+/* ============================== navegación ============================== */
+const TITLES = {
+  resumen: ["Resumen del sistema", "Indicadores del negocio y estado de los servicios"],
+  recs: ["Recomendaciones en vivo", "El modelo de IA prediciendo en tiempo real, con explicación de cada resultado"],
+  modelo: ["Modelo de IA", "Entrenamiento, métricas de calidad y comparación con la línea base"],
+  rend: ["Rendimiento y carga", "Latencia, throughput y errores medidos en vivo y en pruebas de carga"],
+  integ: ["Integración y seguridad", "Arquitectura, API REST, mensajería RabbitMQ, seguridad y costos AWS"],
+  tests: ["Pruebas y calidad", "Resultados de las pruebas unitarias, de integración y de contrato"],
+};
+document.querySelectorAll("#nav button").forEach((b) => b.addEventListener("click", () => showPage(b.dataset.p)));
+function showPage(p) {
+  document.querySelectorAll("#nav button").forEach((b) => b.classList.toggle("active", b.dataset.p === p));
+  document.querySelectorAll("section.page").forEach((s) => s.classList.toggle("active", s.id === "p-" + p));
+  $("#ptitle").innerHTML = `${TITLES[p][0]}<small>${TITLES[p][1]}</small>`;
+  try { history.replaceState(null, "", "#" + p); } catch (e) {}
+  setTimeout(() => window.dispatchEvent(new Event("resize")), 10);
+}
+
+/* ============================== estado global ============================== */
+const S = {products: {}, live: null, arch: null};
+
+/* ============================== RESUMEN ============================== */
+async function loadOverview() {
+  const r = await api("/v1/dashboard/overview"); if (!r.ok) return;
+  const d = r.data, k = d.kpis;
+  $("#kpisNeg").innerHTML =
+    kpi("Clientes con actividad", nf(k.usuarios), "usuarios anonimizados") +
+    kpi("Productos en catálogo", nf(k.productos), `${k.categorias} categorías · precio prom. US$ ${nf(k.precio_promedio)}`, "n") +
+    kpi("Interacciones registradas", nf(k.interacciones), "clics y compras (12 meses)", "o") +
+    kpi("Calificación promedio", nf(k.rating_promedio, 2) + " ★", `${nf(k.pct_positivas, 1)}% positivas (4–5 ★)`, "g");
+  draw("chCat", barH(d.por_categoria.map((c) => ({label: c.categoria, value: c.interacciones})), {labelW: 120}));
+  draw("chTop", barH(d.top_productos.map((p) => ({label: p.nombre, value: p.positivas})), {color: C.green, labelW: 150}));
+  draw("chMes", lineChart([{name: "Interacciones", color: C.blue, points: d.por_mes.map((m, i) => ({x: i, y: m.interacciones}))}],
+    {xLabels: d.por_mes.map((m, i) => ({x: i, label: m.mes.slice(5) + "/" + m.mes.slice(2, 4)})), area: true, yTitle: "interacciones"}));
+  draw("chRat", barV(d.ratings.map((x) => ({label: x.rating + " ★", value: x.cantidad})), {colors: [C.red, C.orange, C.gray, C.blue2, C.blue]}));
+  draw("chAct", barV(d.actividad_usuarios.map((x) => ({label: x.interacciones, value: x.usuarios})), {color: C.navy}));
+  draw("chCatRat", barH([...d.por_categoria].sort((a, b) => b.rating - a.rating).map((c) => ({label: c.categoria, value: c.rating})), {color: C.orange, labelW: 120, fmt: (v) => nf(v, 2), max: 5}));
+}
+function renderLiveKpis() {
+  const l = S.live; if (!l) return;
+  const a = S.arch;
+  $("#kpisLive").innerHTML =
+    kpi("Solicitudes atendidas", nf(l.total_requests), `desde el inicio · ${nf(l.rps_last_60s, 2)} req/s (último min.)`) +
+    kpi("Latencia p95", nf(l.p95_ms, 1) + " ms", `p50 ${nf(l.p50_ms, 1)} ms · objetivo < 500 ms`, l.p95_ms < 500 ? "g" : "o") +
+    kpi("Tasa de errores 5xx", nf(l.error_rate_pct, 2) + "%", `${nf(l.fallbacks)} respuestas de respaldo`, "n") +
+    kpi("Costo AWS estimado", a ? "US$ " + nf(a.costo_total, 0) : "–", a ? `mensual · ${nf(100 * a.costo_total / a.presupuesto, 0)}% del tope de US$ ${a.presupuesto}` : "", "o");
+}
+function renderServices(target) {
+  const a = S.arch; if (!a) return;
+  const cls = {activo: ["ok", "b-ok", "Activo"], simulado: ["warn", "b-warn", "Simulado"], caido: ["bad", "b-bad", "Caído"]};
+  $(target).innerHTML = a.servicios.map((s) => { const c = cls[s.estado] || cls.activo; return `<div class="svc"><span class="dot ${c[0]}"></span><div style="flex:1"><div class="nm">${esc(s.nombre)}</div><div class="dt">${esc(s.detalle)}</div></div><span class="badge ${c[1]}">${c[2]}</span></div>`; }).join("");
+}
+
+/* ============================== RECOMENDACIONES ============================== */
+async function loadUsers() {
+  const r = await api("/v1/dashboard/users?top=30"); if (!r.ok) return;
+  $("#selUser").innerHTML = r.data.map((u) => `<option value="${u.user_id}">Cliente ${u.user_id} · ${u.interacciones} interacciones · prefiere ${esc(u.categoria_favorita)}</option>`).join("");
+}
+async function loadProducts() {
+  const r = await api("/v1/dashboard/products"); if (!r.ok) return;
+  r.data.forEach((p) => { S.products[p.product_id] = p; });
+}
+function setStep(i, state, text, ms) {
+  const el = $("#st" + i); el.classList.remove("on", "done"); if (state) el.classList.add(state);
+  if (text != null) $("#st" + i + "d").innerHTML = text; $("#st" + i + "m").textContent = ms || "";
+}
+async function runRecommendation(userId) {
+  const n = +$("#selN").value, explain = $("#chkExplain").checked, btn = $("#btnRec");
+  btn.disabled = true; [1, 2, 3, 4].forEach((i) => setStep(i, null, null, ""));
+  // historial
+  setStep(1, "on", `Cliente <b>${userId}</b> · Top-${n}${explain ? " con explicación" : ""}`);
+  const hr = await api(`/v1/dashboard/users/${userId}/history`);
+  const hist = hr.ok ? hr.data : [];
+  const histIds = hist.map((h) => h.product_id).slice(0, 30).join(",");
+  const path = `/v1/recommendations/${userId}?n=${n}&explain=${explain}` + (histIds ? `&history=${histIds}` : "");
+  $("#reqBox").textContent = `GET ${path}\nHost: ${location.host}\nx-api-key: ${getKey()}\n\n# equivalente con curl:\ncurl -H "x-api-key: ${getKey()}" "${location.origin}${path}"`;
+  await sleep(250); setStep(1, "done"); setStep(2, "on", "Validando API Key, parámetros y límite de solicitudes…");
+  const r = await api(path);
+  if (!r.ok) {
+    setStep(2, null, `<span class="badge b-bad">Error ${r.status}</span> ${esc(r.data?.detail ?? "")}`);
+    $("#resBox").textContent = JSON.stringify(r.data, null, 2); btn.disabled = false; return;
+  }
+  const d = r.data, modelMs = d.latency_ms, apiMs = Math.max(r.ms - modelMs, 0);
+  await sleep(200); setStep(2, "done", "API Key válida · parámetros OK · rate limit OK", `${nf(apiMs, 1)} ms red + API`);
+  setStep(3, "on"); await sleep(250);
+  setStep(3, "done", d.strategy === "svd_hybrid" ? `Modelo <b>${esc(d.model_version)}</b> calculó afinidad para 5.000 productos` : `<span class="badge b-warn">Respaldo</span> cliente sin historial → más vendidos`, `${nf(modelMs, 2)} ms modelo`);
+  setStep(4, "on"); await sleep(200);
+  setStep(4, "done", `${d.items.length} productos · estrategia <b>${d.strategy === "svd_hybrid" ? "personalizada" : "más vendidos"}</b>`, `${nf(r.ms, 1)} ms total`);
+  $("#resBox").textContent = JSON.stringify(d, null, 2);
+  renderRecs(d, hist, r.ms);
+  btn.disabled = false;
+}
+function renderRecs(d, hist, totalMs) {
+  const P = (id) => S.products[id] || {name: "Producto " + id, category: "–", price: 0};
+  const items = d.items.map((it) => ({...it, p: P(it.product_id)}));
+  const scored = items.filter((i) => i.score != null);
+  const avgScore = scored.length ? scored.reduce((a, i) => a + i.score, 0) / scored.length : null;
+  const avgPrice = items.reduce((a, i) => a + (i.p.price || 0), 0) / Math.max(items.length, 1);
+  $("#kpisRec").innerHTML =
+    kpi("Estrategia", d.strategy === "svd_hybrid" ? "Personalizada" : "Más vendidos", d.strategy === "svd_hybrid" ? "SVD híbrido" : "respaldo / cliente nuevo", d.strategy === "svd_hybrid" ? "g" : "o") +
+    kpi("Afinidad promedio", avgScore == null ? "–" : nf(avgScore, 2) + " / 5", "puntaje estimado por el modelo") +
+    kpi("Ticket promedio recomendado", "US$ " + nf(avgPrice, 0), "meta del negocio: US$ 120", "n") +
+    kpi("Tiempo de respuesta", nf(totalMs, 1) + " ms", `modelo: ${nf(d.latency_ms, 2)} ms · SLO 500 ms`, "o");
+  const maxS = 5;
+  $("#recList").innerHTML = items.map((it, i) => {
+    const ex = it.explanation || {}; const pop = ex.popularity_component, per = ex.personal_component;
+    const bar = (pop != null) ? `<div class="sbar" title="Popularidad ${nf(pop, 2)} + personal ${nf(per, 2)}"><div style="width:${Math.max(0, 100 * pop / maxS)}%;background:${C.gray}"></div><div style="width:${Math.max(0, 100 * Math.max(per, 0) / maxS)}%;background:${C.blue}"></div></div><div class="ct" style="margin-top:3px">${nf(pop, 2)} popularidad + ${nf(per, 2)} personal</div>` : `<span class="badge b-warn">más vendido</span>`;
+    const sims = (ex.because_you_interacted_with || []).map((s) => `<span class="chip" title="similitud ${nf(s.similarity, 2)}">${esc(P(s.product_id).name)}</span>`).join("");
+    return `<div class="rec"><div class="pos">${i + 1}</div>
+      <div><div class="nm">${esc(it.p.name)}</div><div class="ct">${esc(it.p.category)} · US$ ${nf(it.p.price, 0)}</div>${sims ? `<div class="chips"><span class="ct">porque vio/compró:</span>${sims}</div>` : ""}</div>
+      <div><div style="font-size:18px;font-weight:700;color:${C.navy}">${it.score == null ? "–" : nf(it.score, 2)}</div><div class="ct">afinidad (1–5)</div></div>
+      <div>${bar}</div>
+      <div class="flex"><button class="btn sm sec" onclick="sendEvent(${it.product_id},'click')">Clic</button><button class="btn sm" onclick="sendEvent(${it.product_id},'purchase')">Comprar</button></div></div>`;
+  }).join("");
+  $("#histTbl").innerHTML = hist.length ? table(["Producto", "Categoría", "★"], hist.slice(0, 40).map((h) => [esc(h.nombre), esc(h.categoria), "★".repeat(h.rating)])) : `<div class="empty">Cliente sin historial (nuevo).</div>`;
+  draw("chRecScore", barH(items.map((it) => ({label: it.p.name, value: it.score ?? 0})), {labelW: 140, fmt: (v) => nf(v, 2), max: 5, color: C.blue}));
+  const cats = [...new Set([...hist.map((h) => h.categoria), ...items.map((i) => i.p.category)])];
+  const hc = cats.map((c) => hist.filter((h) => h.categoria === c).length / Math.max(hist.length, 1) * 100);
+  const rc = cats.map((c) => items.filter((i) => i.p.category === c).length / Math.max(items.length, 1) * 100);
+  draw("chRecCat", groupedBar(cats, [{name: "% del historial", color: C.gray, values: hc}, {name: "% de lo recomendado", color: C.blue, values: rc}], {fmt: (v) => nf(v, 0) + "%", max: 100}));
+}
+$("#btnRec").addEventListener("click", () => { const v = $("#inUser").value.trim(); runRecommendation(v !== "" ? +v : +$("#selUser").value); });
+$("#selUser").addEventListener("change", () => { $("#inUser").value = ""; runRecommendation(+$("#selUser").value); });
+$("#btnCold").addEventListener("click", () => { $("#inUser").value = 99999999; runRecommendation(99999999); });
+
+/* ============================== MODELO ============================== */
+async function loadModel() {
+  const r = await api("/v1/dashboard/model"); if (!r.ok || !r.data.v2) { $("#kpisMod1").innerHTML = `<div class="card empty">No hay un modelo entrenado. Ejecuta <span class="mono">py training/train.py</span>.</div>`; return; }
+  const v2 = r.data.v2, v1 = r.data.v1, m = v2.metrics;
+  $("#modelPill").innerHTML = `Modelo: <b>${esc(v2.version)}</b>`;
+  $("#kpisMod1").innerHTML = kpi("Accuracy", nf(m.accuracy, 3), "aciertos totales") + kpi("Precision", nf(m.precision, 3), "de lo que predice «le gusta», cuánto acierta", "n") + kpi("Recall", nf(m.recall, 3), "de lo que realmente gusta, cuánto detecta", "o") + kpi("F1-score", nf(m.f1, 3), "equilibrio precision / recall", "g");
+  $("#kpisMod2").innerHTML = kpi("RMSE", nf(m.rmse, 3), `error en estrellas · base: ${nf(m.baseline_global_mean_rmse, 3)}`) + kpi("MAE", nf(m.mae, 3), "error absoluto medio", "n") + kpi("Precision@10", nf(m["precision@10"], 4), `base (más vendidos): ${nf(m.baseline_best_sellers["precision@10"], 4)}`, "o") + kpi("HitRate@10", pct(m["hitrate@10"]), `${nf(m["hitrate@10"] / m.baseline_best_sellers["hitrate@10"], 1)}× la línea base`, "g");
+  const series = [{name: "v2 producción (entrenamiento)", color: C.blue, points: v2.history.map((h) => ({x: h.epoch, y: h.train_rmse}))}];
+  if (v1) series.unshift({name: "v1 EP1 (entrenamiento)", color: C.gray, points: v1.history.map((h) => ({x: h.epoch, y: h.train_rmse}))});
+  draw("chTrain", lineChart(series, {fmt: (v) => nf(v, 2), xTitle: "época", yTitle: "RMSE", yMin: 0, xIsNum: true}));
+  $("#trainNote").innerHTML = `RMSE en datos de prueba: <b>${nf(m.rmse, 3)}</b> (v2)${v1 ? ` vs ${nf(v1.metrics.rmse, 3)} (v1)` : ""}. La diferencia entre entrenamiento y prueba indica sobreajuste: oportunidad de mejora con early stopping.`;
+  const tot = m.tp + m.tn + m.fp + m.fn;
+  const cell = (v, lbl, good) => `<div class="c" style="background:${good ? "rgba(31,111,178," : "rgba(192,57,43,"}${0.12 + 0.6 * v / tot})">${nf(v)}<small>${lbl} · ${nf(100 * v / tot, 1)}%</small></div>`;
+  $("#cmBox").innerHTML = `<div class="cm"><div class="h"></div><div class="h">Predice: le gusta</div><div class="h">Predice: no le gusta</div>
+    <div class="h" style="text-align:right">Real: le gusta</div>${cell(m.tp, "verdaderos positivos", true)}${cell(m.fn, "falsos negativos", false)}
+    <div class="h" style="text-align:right">Real: no le gusta</div>${cell(m.fp, "falsos positivos", false)}${cell(m.tn, "verdaderos negativos", true)}</div>`;
+  const cats = ["Accuracy", "Precision", "Recall", "F1"], keys = ["accuracy", "precision", "recall", "f1"];
+  const cs = [{name: "v2 híbrido (producción)", color: C.blue, values: keys.map((k) => m[k])}];
+  if (v1) cs.unshift({name: "v1 (config. EP1)", color: C.gray, values: keys.map((k) => v1.metrics[k])});
+  draw("chCls", groupedBar(cats, cs, {fmt: (v) => nf(v, 2), max: 1}));
+  const hit = [{label: "Más vendidos (base)", value: m.baseline_best_sellers["hitrate@10"] * 100}];
+  if (v1) hit.push({label: "SVD v1", value: v1.metrics["hitrate@10"] * 100});
+  hit.push({label: "SVD v2 híbrido", value: m["hitrate@10"] * 100});
+  draw("chHit", barV(hit, {colors: v1 ? [C.gray, C.blue2, C.blue] : [C.gray, C.blue], fmt: (v) => nf(v, 1) + "%"}));
+  const hp = [["Factores latentes", v1?.n_factors ?? "–", v2.n_factors], ["Épocas", v1?.n_epochs ?? "–", v2.n_epochs], ["Learning rate", v1?.lr ?? "–", v2.lr], ["Regularización L2", v1?.reg ?? "–", v2.reg], ["Peso de popularidad", v1?.pop_weight ?? "–", v2.pop_weight], ["Tiempo de entrenamiento", v1 ? nf(v1.metrics.train_seconds, 1) + " s" : "–", nf(m.train_seconds, 1) + " s"]];
+  $("#hpTbl").innerHTML = table(["Hiperparámetro", "v1 (EP1)", "v2 (producción)"], hp.map((r) => [r[0], String(r[1]).replace(".", ","), "<b>" + String(r[2]).replace(".", ",") + "</b>"]));
+  $("#modelCard").innerHTML = table(["Campo", "Valor"], [
+    ["Tipo", "Filtrado colaborativo · factorización matricial con sesgos (SVD) + prior de popularidad"],
+    ["Framework", "Python 3 + NumPy (entrenamiento SGD en mini-lotes)"],
+    ["Datos", `${nf(m.n_train)} interacciones de entrenamiento · ${nf(m.n_test)} de prueba (80/20)`],
+    ["Despliegue", "Amazon SageMaker · Training Job ml.m5.large + endpoint real-time ml.t2.medium (auto-scaling 1–2)"],
+    ["Reentrenamiento", "Semanal (EventBridge, domingo 02:00)"],
+    ["Salida", "Top-N con afinidad (1–5) y explicación por recomendación"]]);
+}
+
+/* ============================== RENDIMIENTO ============================== */
+async function loadLive() {
+  const r = await api("/v1/stats");
+  if (!r.ok) { setApi(r.status === 401 ? "warn" : "bad", r.status === 401 ? "API Key inválida" : "API sin conexión"); return; }
+  setApi("ok", "API conectada"); S.live = r.data; renderLiveKpis();
+  const l = r.data;
+  $("#kpisLive2").innerHTML = kpi("Solicitudes", nf(l.total_requests), "totales") + kpi("Throughput", nf(l.rps_last_60s, 2), "req/s · último minuto", "n") + kpi("p50", nf(l.p50_ms, 1) + " ms", "mediana", "g") + kpi("p95", nf(l.p95_ms, 1) + " ms", "95% bajo este valor") + kpi("p99", nf(l.p99_ms, 1) + " ms", "peor 1%", "o") + kpi("Errores 5xx", nf(l.error_rate_pct, 2) + "%", `${nf(l.fallbacks)} respaldos`, "n");
+  $("#liveTs").textContent = "actualizado " + new Date().toLocaleTimeString("es-CL");
+  if ($("#p-rend").classList.contains("active")) {
+    draw("chLive", lineChart([
+      {name: "solicitudes/s", color: C.blue, points: l.series.map((p) => ({x: p.t, y: p.rps}))},
+      {name: "errores (4xx/5xx) por intervalo", color: C.red, points: l.series.map((p) => ({x: p.t, y: p.errores}))},
+    ], {xLabels: l.series.filter((_, i) => i % 6 === 0).map((p) => ({x: p.t, label: p.t === 0 ? "ahora" : `${p.t}s`})), area: true, fmt: (v) => nf(v, 1), yTitle: "por segundo"}));
+    const st = Object.entries(l.status_codes).sort();
+    const col = (c) => c.startsWith("2") ? C.green : c === "429" ? C.orange : c.startsWith("4") ? C.amber : C.red;
+    draw("chStatus", st.length ? donut(st.map(([c, v]) => ({label: "HTTP " + c, value: v, color: col(c)})), {center: nf(l.total_requests), sub: "solicitudes"}) : () => `<div class="empty">Aún no hay solicitudes.</div>`);
+  }
+}
+function setApi(cls, txt) { $("#apiDot").className = "dot " + cls; $("#apiTxt").textContent = txt; }
+async function loadPerf() {
+  const r = await api("/v1/dashboard/performance"); if (!r.ok || !r.data.carga) { $("#loadTbl").innerHTML = `<div class="empty">No hay resultados registrados (carpeta results/).</div>`; return; }
+  const L = r.data.carga.load, B = r.data.carga_antes?.load;
+  draw("chLoadLat", lineChart([
+    {name: "p50", color: C.green, points: L.map((x) => ({x: x.usuarios, y: x.p50}))},
+    {name: "p95", color: C.orange, points: L.map((x) => ({x: x.usuarios, y: x.p95}))},
+    {name: "p99", color: C.navy, points: L.map((x) => ({x: x.usuarios, y: x.p99}))}], {fmt: (v) => nf(v, 0), xTitle: "usuarios concurrentes", yTitle: "ms"}));
+  draw("chLoadRps", barV(L.map((x) => ({label: x.usuarios + " usr.", value: x.rps})), {color: C.blue}));
+  if (B) draw("chOpt", barV([{label: "Antes (backlog 5)", value: B[B.length - 1].p99}, {label: "Después (128)", value: L[L.length - 1].p99}], {colors: [C.red, C.green], fmt: (v) => nf(v, 0) + " ms"}));
+  $("#loadTbl").innerHTML = table(["Usuarios concurrentes", "Solicitudes", "Throughput (req/s)", "p50 (ms)", "p95 (ms)", "p99 (ms)", "Errores"], L.map((x) => [x.usuarios, nf(x.solicitudes), nf(x.rps, 1), nf(x.p50, 1), nf(x.p95, 1), nf(x.p99, 1), nf(x.error_pct, 2) + "%"]));
+}
+$("#btnSim").addEventListener("click", async () => {
+  const N = +$("#simN").value, conc = +$("#simC").value, btn = $("#btnSim"); btn.disabled = true;
+  const lat = [], codes = {}; let done = 0, next = 0; const t0 = performance.now();
+  async function worker() {
+    while (next < N) {
+      next++; const u = Math.floor(Math.random() * 50000), s = performance.now();
+      try { const r = await fetch(`/v1/recommendations/${u}?n=10`, {headers: {"x-api-key": "loadtest-key"}}); await r.text(); codes[r.status] = (codes[r.status] || 0) + 1; }
+      catch (e) { codes["red"] = (codes["red"] || 0) + 1; }
+      lat.push(performance.now() - s); done++;
+      if (done % 10 === 0) $("#simBar").style.width = (100 * done / N) + "%";
+    }
+  }
+  await Promise.all(Array.from({length: conc}, worker));
+  const dur = (performance.now() - t0) / 1000; $("#simBar").style.width = "100%";
+  const s = [...lat].sort((a, b) => a - b), P = (p) => s[Math.min(s.length - 1, Math.floor(p / 100 * s.length))];
+  const errs = N - (codes[200] || 0);
+  $("#simKpis").innerHTML = kpi("Solicitudes", nf(N), `${conc} concurrentes`) + kpi("Throughput", nf(N / dur, 1), "req/s", "n") + kpi("p50", nf(P(50), 1) + " ms", "", "g") + kpi("p95", nf(P(95), 1) + " ms", "") + kpi("p99", nf(P(99), 1) + " ms", "", "o") + kpi("Errores", nf(100 * errs / N, 2) + "%", `${nf(errs)} de ${nf(N)}`, errs ? "o" : "g");
+  draw("chSimHist", histogram(lat, {bins: 18}));
+  draw("chSimSeq", lineChart([{name: "latencia", color: C.blue, points: lat.map((v, i) => ({x: i + 1, y: v}))}], {fmt: (v) => nf(v, 0), xTitle: "nº de solicitud", yTitle: "ms"}));
+  toast(`Prueba terminada: ${nf(N)} solicitudes en ${nf(dur, 1)} s · p95 ${nf(P(95), 1)} ms`);
+  btn.disabled = false; loadLive();
+});
+
+/* ============================== INTEGRACIÓN ============================== */
+async function loadArch() {
+  const r = await api("/v1/dashboard/architecture"); if (!r.ok) return;
+  S.arch = r.data; renderServices("#svcList"); renderServices("#svcList2"); renderLiveKpis();
+  $("#epTbl").innerHTML = table(["Método", "Ruta", "Descripción", "Acceso"], r.data.endpoints.map((e) => [`<span class="badge ${e.metodo === "GET" ? "b-info" : "b-ok"}">${e.metodo}</span>`, `<span class="mono">${esc(e.ruta)}</span>`, esc(e.descripcion), e.auth]));
+  const pal = [C.navy, C.blue, C.blue2, C.orange, C.green, C.amber, C.gray, C.sky];
+  draw("chCost", barH(r.data.costos.map((c) => ({label: c.recurso, value: c.usd})), {labelW: 200, fmt: (v) => "US$ " + nf(v, v < 1 ? 2 : 0), colors: pal}));
+  const used = r.data.costo_total, free = r.data.presupuesto - used;
+  draw("chBudget", donut([{label: "Costo estimado", value: used, color: C.blue}, {label: "Margen disponible", value: Math.max(free, 0), color: "#D5E2F0"}], {center: nf(100 * used / r.data.presupuesto, 0) + "%", sub: "del presupuesto", fmt: (v) => "US$ " + nf(v, 0)}));
+  $("#costNote").innerHTML = `Total estimado <b>US$ ${nf(used, 2)}/mes</b> bajo el tope de <b>US$ ${r.data.presupuesto}</b>. El endpoint de SageMaker es el mayor costo; se puede reducir con Serverless Inference. Alarma de AWS Budgets al 80%.`;
+}
+async function loadEvents() {
+  const r = await api("/v1/dashboard/events"); if (!r.ok) return;
+  const d = r.data; $("#brokerTag").textContent = "broker: " + d.broker;
+  const tipos = [["click", "Clics", C.blue], ["view", "Vistas", C.gray], ["purchase", "Compras", C.green]];
+  const tot = Object.values(d.conteo).reduce((a, b) => a + b, 0);
+  draw("chEv", tot ? donut(tipos.map(([k, l, c]) => ({label: l, value: d.conteo[k] || 0, color: c})), {center: nf(tot), sub: "eventos", h: 190}) : () => `<div class="empty">Aún no hay eventos. Envía uno.</div>`);
+  const tl = {click: "Clic", view: "Vista", purchase: "Compra"};
+  $("#evTbl").innerHTML = d.recientes.length ? table(["Hora (UTC)", "Tipo", "Producto", "Cliente (hash)", "event_id"], d.recientes.map((e) => [e.ts.slice(11, 19), `<span class="badge ${e.type === "purchase" ? "b-ok" : "b-info"}">${tl[e.type] || e.type}</span>`, esc(S.products[e.product_id]?.name || e.product_id), `<span class="mono">${esc(e.user_hash)}</span>`, `<span class="mono">${esc(e.event_id.slice(0, 8))}…</span>`])) : `<div class="empty">Sin eventos todavía.</div>`;
+}
+const randHash = () => Array.from({length: 16}, () => "0123456789abcdef"[Math.floor(Math.random() * 16)]).join("");
+async function sendEvent(pid, type, silent = false) {
+  const r = await api("/v1/interactions", {method: "POST", body: {user_hash: randHash(), product_id: pid, type}});
+  if (!silent) toast(r.ok ? `✅ Evento <b>${type === "purchase" ? "compra" : type === "click" ? "clic" : "vista"}</b> publicado (HTTP ${r.status}) · ${esc(r.data.event_id.slice(0, 8))}… → ${esc(r.data.sink)}` : `❌ Error ${r.status}: ${esc(JSON.stringify(r.data?.detail))}`);
+  loadEvents(); return r;
+}
+window.sendEvent = sendEvent;
+$("#btnEv").addEventListener("click", () => sendEvent(+$("#evProd").value, $("#evType").value));
+$("#btnEv10").addEventListener("click", async () => { const ts = ["click", "click", "view", "click", "purchase"]; for (let i = 0; i < 20; i++) await sendEvent(Math.floor(Math.random() * 5000), ts[i % 5], true); toast("✅ 20 eventos publicados"); });
+
+document.querySelectorAll("[data-sec]").forEach((b) => b.addEventListener("click", async () => {
+  const t = b.dataset.sec, out = $("#sec-" + t); out.innerHTML = "Ejecutando…";
+  if (t === "nokey") { const r = await api("/v1/recommendations/1", {key: null}); out.innerHTML = `<span class="badge ${r.status === 401 ? "b-ok" : "b-bad"}">HTTP ${r.status}</span> ${esc(r.data?.detail)}`; }
+  if (t === "bad") { const r = await api("/v1/recommendations/1?n=500"); out.innerHTML = `<span class="badge ${r.status === 422 ? "b-ok" : "b-bad"}">HTTP ${r.status}</span> ${esc(typeof r.data?.detail === "string" ? r.data.detail : "parámetro inválido")}`; }
+  if (t === "fb") { const r = await api("/v1/recommendations/99999999?n=5"); out.innerHTML = `<span class="badge ${r.data?.strategy === "best_sellers" ? "b-ok" : "b-bad"}">HTTP ${r.status}</span> estrategia: <b>${esc(r.data?.strategy)}</b>`; }
+  if (t === "rl") {
+    const codes = {}; const seq = [];
+    for (let i = 0; i < 150; i++) { const r = await fetch(`/v1/recommendations/${i}?n=1`, {headers: {"x-api-key": "demo-ratelimit"}}); await r.text(); codes[r.status] = (codes[r.status] || 0) + 1; seq.push(r.status); }
+    const ok = codes[200] || 0, blk = codes[429] || 0;
+    out.innerHTML = `<span class="badge b-ok">${ok} × 200</span> <span class="badge b-warn">${blk} × 429</span>`;
+    let acc = 0; draw("chRl", lineChart([{name: "solicitudes bloqueadas (429) acumuladas", color: C.orange, points: seq.map((c, i) => ({x: i + 1, y: (acc += c === 429 ? 1 : 0)}))}], {h: 170, fmt: (v) => nf(v, 0), xTitle: "nº de solicitud con la clave demo-ratelimit", area: true}));
+  }
+  loadLive();
+}));
+
+/* ============================== PRUEBAS ============================== */
+async function loadTests() {
+  const r = await api("/v1/dashboard/tests"); if (!r.ok) return;
+  const d = r.data;
+  if (!d.disponible) { $("#kpisTest").innerHTML = `<div class="card empty" style="grid-column:1/-1">No hay resultados. Ejecuta <span class="mono">py -m pytest --junitxml=results/junit.xml</span> y recarga.</div>`; return; }
+  const s = d.resumen, total = d.casos.length;
+  $("#kpisTest").innerHTML = kpi("Pruebas ejecutadas", nf(total), "última ejecución: " + d.fecha) + kpi("Aprobadas", nf(s.aprobada), nf(100 * s.aprobada / Math.max(total, 1), 0) + "% del total", "g") + kpi("Fallidas", nf(s.fallida), "", s.fallida ? "o" : "n") + kpi("Omitidas", nf(s.omitida), "requieren dependencias opcionales", "n");
+  const tipo = (c) => c.archivo === "test_api" ? "Contrato API" : /latencia/.test(c.nombre) ? "Rendimiento" : /handler|cold|fallback|payload|persistencia/.test(c.nombre) ? "Integración" : "Unitaria";
+  const desc = {
+    test_health: "La API responde el health check", test_sin_api_key_401: "Sin API Key → 401", test_recomendaciones_200: "Recomendaciones → 200 y 10 ítems", test_n_invalido_422: "n fuera de rango → 422", test_interaccion_202: "Registrar interacción → 202", test_openapi_publicado: "Contrato OpenAPI publicado",
+    test_tc01_svd_aprende_patron_simple: "El SVD aprende un patrón conocido", test_tc02_prediccion_en_rango: "Predicciones entre 1 y 5", test_tc03_top_n_excluye_historial: "Top-N excluye lo ya visto", test_tc04_metricas_clasificacion: "Cálculo de accuracy/precision/recall/F1", test_tc05_rate_limiter_bloquea_exceso: "Rate limiter bloquea el exceso", test_tc06_api_key: "Validación de API Key", test_tc07_evento_valido_e_invalido: "Validación de eventos", test_tc08_handler_sagemaker_end_to_end: "Handler SageMaker extremo a extremo", test_tc09_cold_start_usa_best_sellers: "Cliente nuevo → más vendidos", test_tc10_fallback_ante_falla_del_endpoint: "Falla del modelo → respaldo", test_tc11_payload_invalido: "Payload inválido controlado", test_tc12_latencia_inferencia_bajo_500ms: "Latencia de inferencia < 500 ms", test_tc13_persistencia_modelo: "Guardar y recargar el modelo",
+  };
+  const badge = {aprobada: "b-ok", fallida: "b-bad", omitida: "b-gray"};
+  $("#testTbl").innerHTML = table(["#", "Prueba", "Tipo", "Tiempo", "Estado"], d.casos.map((c, i) => [i + 1, `${esc(desc[c.nombre] || c.nombre)}<div class="ct mono" style="color:${C.muted};font-size:11px">${esc(c.archivo)}::${esc(c.nombre)}</div>`, tipo(c), nf(c.segundos * 1000, 0) + " ms", `<span class="badge ${badge[c.estado]}">${c.estado}</span>`]));
+  draw("chTest", donut([{label: "Aprobadas", value: s.aprobada, color: C.green}, {label: "Fallidas", value: s.fallida, color: C.red}, {label: "Omitidas", value: s.omitida, color: C.gray}], {center: `${s.aprobada}/${total}`, sub: "aprobadas", h: 200}));
+  const tipos = {}; d.casos.forEach((c) => { const t = tipo(c); tipos[t] = (tipos[t] || 0) + 1; });
+  draw("chTestType", barH(Object.entries(tipos).map(([l, v]) => ({label: l, value: v})), {labelW: 110, color: C.navy}));
+}
+
+/* ============================== arranque ============================== */
+async function loadAll() {
+  try {
+    await Promise.all([loadArch(), loadOverview(), loadProducts(), loadUsers(), loadModel(), loadPerf(), loadTests(), loadEvents(), loadLive()]);
+    if ($("#selUser").value && !runRecommendation._first) { runRecommendation._first = true; runRecommendation(+$("#selUser").value); }
+  } catch (e) { console.error(e); setApi("bad", "Error al cargar datos"); }
+}
+const start = (location.hash || "#resumen").slice(1); if (TITLES[start]) showPage(start);
+loadAll();
+setInterval(loadLive, 3000);
+setInterval(() => { if ($("#p-integ").classList.contains("active")) loadEvents(); }, 5000);
+</script>
+</body>
+</html>
